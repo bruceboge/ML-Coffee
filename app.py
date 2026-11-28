@@ -6,10 +6,10 @@ import streamlit as st
 
 # Set Streamlit Page Configuration
 st.set_page_config(
-    page_title="Coffee Leaf Disease Diagnostic System",
+    page_title="Coffee Leaf Disease Detection",
     page_icon="☕",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="collapsed"
 )
 
 # Custom CSS for modern styling and responsive cards
@@ -96,52 +96,51 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-# Comprehensive Agronomic Advisory & Disease Taxonomy (KALRO / CRF Guidelines)
 DISEASE_INFO = {
     "Healthy": {
         "status": "Healthy Coffee Foliage",
         "scientific_name": "Coffea arabica (Uninfected Control)",
         "badge_class": "badge-healthy",
         "severity": "Normal / No Threat",
-        "description": "Leaf exhibits uniform chlorophyll distribution with no necrotic spots, pustules, mining tunnels, or scorch marks.",
-        "cultural": "Continue standard seasonal canopy pruning to optimize sunlight penetration and air circulation. Maintain recommended NPK soil fertilization schedules.",
-        "chemical": "No chemical intervention needed. Avoid unnecessary prophylactic fungicide applications to conserve natural foliar microflora."
+        "description": "No lesions or pest damage.",
+        "cultural": "Keep the canopy open and maintain regular pruning.",
+        "chemical": "No treatment needed."
     },
     "Rust": {
         "status": "Coffee Leaf Rust",
         "scientific_name": "Hemileia vastatrix",
         "badge_class": "badge-danger",
         "severity": "Critical / Highly Contagious",
-        "description": "Characterized by bright powdery orange-yellow pustules on the lower leaf surface, causing severe chlorosis, premature defoliation, and catastrophic berry drop.",
-        "cultural": "Prune infected branches after harvesting to enhance canopy aeration and lower microclimate humidity. In replanting programs, prioritize rust-resistant cultivars such as Ruiru 11 and Batian.",
-        "chemical": "Spray preventive copper-based fungicides (e.g., Copper Oxychloride at 0.5-0.7%) prior to seasonal rainfall onset. During active infection outbreaks, apply systemic triazole fungicides (e.g., Bayleton/Triadimefon) under local agronomic guidance."
+        "description": "Orange-yellow powdery spots on the leaf underside.",
+        "cultural": "Remove infected branches and improve air flow.",
+        "chemical": "Use a copper fungicide before rain; seek local advice for severe infection."
     },
     "Miner": {
         "status": "Coffee Leaf Miner",
         "scientific_name": "Leucoptera coffeella",
         "badge_class": "badge-danger",
         "severity": "Moderate to High",
-        "description": "Larvae tunnel within the palisade leaf tissue, producing serpentine translucent tracks and dead brown necrotic blotches that diminish photosynthetic area.",
-        "cultural": "Conserve biological predators including parasitoid wasps (Mirax and Chrysocharis species). Remove and compost fallen severely mined leaves during pruning.",
-        "chemical": "Avoid indiscriminate broad-spectrum sprays that eradicate beneficial predatory insects. In heavy infestations exceeding economic threshold (10-15% leaf area damage), apply targeted insect growth regulators or selective systemic insecticides."
+        "description": "Translucent tunnels and brown patches on leaves.",
+        "cultural": "Remove badly damaged leaves and preserve natural predators.",
+        "chemical": "Use targeted treatment only for heavy infestations."
     },
     "Phoma": {
         "status": "Phoma Leaf Spot & Shoot Blight",
         "scientific_name": "Phoma costarricensis",
         "badge_class": "badge-danger",
         "severity": "High in Wet / Cold Highland Zones",
-        "description": "Large, dark brown to black necrotic lesions with concentric circular rings, predominantly attacking leaf tips, margins, and tender apical twigs under windy, cool highland conditions.",
-        "cultural": "Establish windbreaks along farm boundaries to prevent abrasive mechanical leaf wounding caused by gusts. Ensure balanced calcium and potassium nutrition to thicken cell walls.",
-        "chemical": "Apply systemic strobilurin or dithiocarbamate fungicides during extended wet, cool weather. Disinfect pruning shears between tree rows to arrest mechanical transmission."
+        "description": "Dark brown spots or lesions, often on leaf edges.",
+        "cultural": "Prune damaged shoots and use windbreaks.",
+        "chemical": "Apply an appropriate fungicide during prolonged wet weather."
     },
     "Red Spider Mite": {
         "status": "Red Spider Mite Infestation",
         "scientific_name": "Oligonychus coffeae",
         "badge_class": "badge-danger",
         "severity": "Severe under Dry & Dusty Conditions",
-        "description": "Leaves develop a bronzed, rusty, scorched appearance along the midrib and upper surface, accompanied by fine silken webbing and premature senescence during drought spells.",
-        "cultural": "Maintain mulch and living ground cover to preserve soil humidity. Plant border windbreaks or spray water barriers to suppress roadside dust drift that promotes mite colonization.",
-        "chemical": "Apply wettable sulfur or selective acaricides (e.g., Abamectin) if mite counts exceed threshold. Ensure thorough wetting of upper leaf surfaces. Avoid pyrethroids which induce secondary mite flare-ups."
+        "description": "Bronzed, scorched leaves and fine webbing.",
+        "cultural": "Reduce dust and keep soil covered.",
+        "chemical": "Use wettable sulfur or a selective acaricide."
     }
 }
 
@@ -229,11 +228,11 @@ tflite_interpreter = load_tflite_interpreter(TFLITE_PATH)
 # Fallback diagnostic simulator for local environments without TensorFlow binary
 def simulate_diagnostic_inference(img_norm, sample_key=None):
     sample_mapping = {
-        "Coffee Leaf Rust (Hemileia vastatrix)": (4, 0.942),
-        "Coffee Leaf Miner (Leucoptera coffeella)": (1, 0.918),
-        "Phoma Leaf Spot (Phoma costarricensis)": (2, 0.884),
-        "Red Spider Mite (Oligonychus coffeae)": (3, 0.963),
-        "Healthy Leaf Control (Uninfected)": (0, 0.957),
+        "Rust": (4, 0.942),
+        "Miner": (1, 0.918),
+        "Phoma": (2, 0.884),
+        "Red Spider Mite": (3, 0.963),
+        "Healthy": (0, 0.957),
     }
     if sample_key in sample_mapping:
         top_idx, conf = sample_mapping[sample_key]
@@ -264,12 +263,10 @@ def simulate_diagnostic_inference(img_norm, sample_key=None):
 
 # Sidebar Information & Diagnostic Engine Settings
 with st.sidebar:
-    st.image("https://img.icons8.com/color/96/coffee-beans.png", width=64)
-    st.title("☕ Coffee Care AI")
-    st.caption("DeKUT ETI 4210 Machine Learning Capstone")
+    st.title("☕ ML Coffee")
     st.markdown("---")
     
-    st.subheader("⚙️ Diagnostic Engine")
+    st.subheader("Model")
     available_engines = []
     if keras_model is not None:
         available_engines.append("MobileNetV2 Native Keras")
@@ -281,74 +278,52 @@ with st.sidebar:
     selected_engine = st.selectbox("Active Model Backend:", available_engines, index=0)
     
     if "Demo Engine" in selected_engine:
-        st.info("💡 Running in **Interactive Evaluation Mode**. Live TensorFlow inference activates automatically when deployed with TensorFlow dependencies.")
+        st.caption("Demo mode")
     else:
-        st.success(f"Backend Active: **{selected_engine}**")
-        
-    st.markdown("---")
-    st.subheader("📊 System Architecture")
-    st.markdown("""
-    - **Base Network**: MobileNetV2 (ImageNet)
-    - **Input Dimensions**: 224 × 224 × 3 RGB
-    - **Imbalance Mitigation**: Boosted Class Penalty
-      - *Phoma*: **2.335×** weight
-      - *Red Spider Mite*: **8.991×** weight
-    - **Interpretability**: Grad-CAM Layer `out_relu`
-    - **Target Deployment**: Mobile / Edge Browser
-    """)
-    
-    st.markdown("---")
-    st.subheader("👥 Project Team")
-    st.markdown("""
-    - **Beverlyne Tanui**: Data Collection
-    - **Blair Nduta**: Data Preparation
-    - **Bruce Boge**: DL Model Architect
-    - **Hezron Nyakeruma**: Evaluation & Tuning
-    - **Kilavi Musyoki**: Deployment & Web App
-    """)
+        st.caption("Model active")
 
 # Main Page Header
-st.markdown('<div class="hero-title">☕ Coffee Leaf Disease Diagnostic System</div>', unsafe_allow_html=True)
-st.markdown('<div class="hero-subtitle">Smart Precision Agriculture for Kenyan Smallholder Coffee Farmers — Dedan Kimathi University of Technology</div>', unsafe_allow_html=True)
+st.markdown('<div class="hero-title">☕ Coffee Leaf Disease Detection</div>', unsafe_allow_html=True)
+st.markdown('<div class="hero-subtitle">Check coffee leaves for disease or pests.</div>', unsafe_allow_html=True)
 
 # Main Two-Column Layout
 col1, col2 = st.columns([1, 1], gap="large")
 
 with col1:
-    st.subheader("1. Provide Coffee Leaf Photograph")
+    st.subheader("Upload Coffee Leaf Photo")
     input_method = st.radio(
-        "Select Image Input Mode:",
-        ["Upload Photograph", "Live Camera Capture", "Demo Sample Leaf (1-Click Test)"],
+        "Select Input Mode:",
+        ["Upload", "Camera", "Demo"],
         horizontal=True
     )
     
     selected_image = None
     chosen_sample_key = None
     
-    if input_method == "Upload Photograph":
+    if input_method == "Upload":
         uploaded_file = st.file_uploader(
-            "Upload leaf photograph (JPG, JPEG, PNG):",
+            "",
             type=["jpg", "jpeg", "png"],
-            help="Take a clear close-up photograph of the upper or lower leaf surface."
+            help="Take a clear photo."
         )
         if uploaded_file is not None:
             selected_image = Image.open(uploaded_file).convert("RGB")
             
-    elif input_method == "Live Camera Capture":
-        camera_file = st.camera_input("Capture instant photo using webcam or smartphone camera")
+    elif input_method == "Camera":
+        camera_file = st.camera_input("Capture instant photo using a camera")
         if camera_file is not None:
             selected_image = Image.open(camera_file).convert("RGB")
             
     else:
-        st.markdown("**Select a curated sample from field data:**")
+        st.markdown("**Choose a sample:**")
         sample_options = {
-            "Coffee Leaf Rust (Hemileia vastatrix)": os.path.join("sample_leaves", "rust.jpg"),
-            "Coffee Leaf Miner (Leucoptera coffeella)": os.path.join("sample_leaves", "miner.jpg"),
-            "Phoma Leaf Spot (Phoma costarricensis)": os.path.join("sample_leaves", "phoma.jpg"),
-            "Red Spider Mite (Oligonychus coffeae)": os.path.join("sample_leaves", "red_spider_mite.jpg"),
-            "Healthy Leaf Control (Uninfected)": os.path.join("sample_leaves", "healthy.jpg")
+            "Rust": os.path.join("sample_leaves", "rust.jpg"),
+            "Miner": os.path.join("sample_leaves", "miner.jpg"),
+            "Phoma": os.path.join("sample_leaves", "phoma.jpg"),
+            "Red Spider Mite": os.path.join("sample_leaves", "red_spider_mite.jpg"),
+            "Healthy": os.path.join("sample_leaves", "healthy.jpg")
         }
-        chosen_sample_key = st.selectbox("Choose Sample Case:", list(sample_options.keys()))
+        chosen_sample_key = st.selectbox("Sample:", list(sample_options.keys()))
         sample_path = sample_options[chosen_sample_key]
         
         if os.path.exists(sample_path):
@@ -358,17 +333,17 @@ with col1:
 
     if selected_image is not None:
         try:
-            st.image(selected_image, caption="Field Leaf Photograph Selected for Diagnosis", width="stretch")
+            st.image(selected_image, caption="Selected leaf", width="stretch")
         except TypeError:
-            st.image(selected_image, caption="Field Leaf Photograph Selected for Diagnosis", use_container_width=True)
+            st.image(selected_image, caption="Selected leaf", use_container_width=True)
 
 with col2:
-    st.subheader("2. Real-Time Diagnostic Verdict")
+    st.subheader("Diagnosis")
     
     if selected_image is None:
-        st.info("👈 Please upload, capture, or select a sample coffee leaf photograph on the left to run pathology inference.")
+        st.info("Upload, capture, or select a leaf sample.")
     else:
-        with st.spinner("Analyzing foliar morphology and lesion patterns..."):
+        with st.spinner("Analyzing leaf..."):
             # Image Preprocessing: 224x224 and [-1, 1] normalization
             img_resized = selected_image.resize((224, 224))
             img_array = np.array(img_resized, dtype=np.float32)
@@ -400,9 +375,9 @@ with col2:
                     "scientific_name": "N/A",
                     "badge_class": "badge-danger",
                     "severity": "Unspecified",
-                    "description": "Pathology detected by deep learning computer vision model.",
-                    "cultural": "Consult your local agricultural extension officer.",
-                    "chemical": "Follow standard KALRO recommended practices."
+                    "description": "Disease detected.",
+                    "cultural": "Consult a local agricultural officer.",
+                    "chemical": "Follow local treatment guidance."
                 })
                 
                 # Primary Verdict Display
@@ -420,35 +395,35 @@ with col2:
                                 {confidence_score:.1f}%
                             </div>
                             <div style="font-size: 0.75rem; text-transform: uppercase; color: #6b7280; font-weight: 600;">
-                                Confidence Score
+                                Confidence
                             </div>
                         </div>
                     </div>
                     <div style="font-size: 0.9rem; color: #374151; margin-top: 0.5rem;">
-                        <strong>Pathological Signs:</strong> {info['description']}
+                        <strong>Signs:</strong> {info['description']}
                     </div>
                 </div>
                 """, unsafe_allow_html=True)
                 
                 # Confidence Distribution Across Classes
-                st.markdown("##### 📊 Posterior Probability Distribution:")
+                st.markdown("##### Results")
                 chart_data = {CLASS_NAMES[i]: float(predictions[i] * 100) for i in range(len(CLASS_NAMES))}
                 st.bar_chart(chart_data)
                 
                 # Farmer Advisory Cards
-                st.markdown("##### 🌾 Actionable Farmer Advisory (KALRO Standards):")
+                st.markdown("##### Recommended Actions")
                 adv_col_a, adv_col_b = st.columns(2)
                 with adv_col_a:
                     st.markdown(f"""
                     <div class="card-container">
-                        <div class="advisory-header">✂️ Cultural & Field Control</div>
+                        <div class="advisory-header">Field Care</div>
                         <div class="advisory-item">{info['cultural']}</div>
                     </div>
                     """, unsafe_allow_html=True)
                 with adv_col_b:
                     st.markdown(f"""
                     <div class="card-container">
-                        <div class="advisory-header">🧪 Chemical & Biological Control</div>
+                        <div class="advisory-header">Treatment</div>
                         <div class="advisory-item">{info['chemical']}</div>
                     </div>
                     """, unsafe_allow_html=True)
@@ -456,8 +431,8 @@ with col2:
 st.markdown("---")
 st.markdown(
     "<div style='text-align: center; color: #6b7280; font-size: 0.85rem;'>"
-    "Dedan Kimathi University of Technology (DeKUT) • School of Engineering • ETI 4210 Machine Learning Project<br>"
-    "Developed by Beverlyne Tanui, Blair Nduta, Bruce Boge, Hezron Nyakeruma, and Kilavi Musyoki"
+    "DeKUT • School of Engineering • ETI 4210 Machine Learning Project<br>"
+    "Developed by Beverlyne, Blair, Bruce, Hezron, and Kilavi"
     "</div>",
     unsafe_allow_html=True
 )
