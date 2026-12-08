@@ -4,7 +4,7 @@ import numpy as np
 from PIL import Image
 import streamlit as st
 
-# Set Streamlit Page Configuration
+# -------------------- Streamlit setup --------------------
 st.set_page_config(
     page_title="Coffee Leaf Disease Detection",
     page_icon="☕",
@@ -12,7 +12,7 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-# Custom CSS for modern styling and responsive cards
+# -------------------- App styling --------------------
 st.markdown("""
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
@@ -96,6 +96,7 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
+# -------------------- Disease information --------------------
 DISEASE_INFO = {
     "Healthy": {
         "status": "Healthy Coffee Foliage",
@@ -144,7 +145,7 @@ DISEASE_INFO = {
     }
 }
 
-# Resolve Artifact File Paths (supporting both root and Coffee_Leaf_Disease_Models/)
+# -------------------- Model and label paths --------------------
 def resolve_path(candidates):
     for p in candidates:
         if os.path.exists(p):
@@ -168,6 +169,7 @@ KERAS_PATH = resolve_path(KERAS_CANDIDATES)
 TFLITE_PATH = resolve_path(TFLITE_CANDIDATES)
 LABELS_PATH = resolve_path(LABELS_CANDIDATES)
 
+# Load class names once and cache the result.
 @st.cache_data
 def get_class_names():
     if LABELS_PATH and os.path.exists(LABELS_PATH):
@@ -181,6 +183,7 @@ def get_class_names():
 
 CLASS_NAMES = get_class_names()
 
+# Load the native Keras model once and cache it.
 @st.cache_resource
 def load_keras_model(model_path):
     if model_path and os.path.exists(model_path):
@@ -192,6 +195,7 @@ def load_keras_model(model_path):
             return None
     return None
 
+# Load TFLite through the first supported runtime.
 @st.cache_resource
 def load_tflite_interpreter(tflite_path):
     if tflite_path and os.path.exists(tflite_path):
@@ -221,11 +225,11 @@ def load_tflite_interpreter(tflite_path):
             pass
     return None
 
-# Load available model backends
+# Load all available model backends.
 keras_model = load_keras_model(KERAS_PATH)
 tflite_interpreter = load_tflite_interpreter(TFLITE_PATH)
 
-# Fallback diagnostic simulator for local environments without TensorFlow binary
+# -------------------- Demo inference fallback --------------------
 def simulate_diagnostic_inference(img_norm, sample_key=None):
     sample_mapping = {
         "Rust": (4, 0.942),
@@ -261,7 +265,7 @@ def simulate_diagnostic_inference(img_norm, sample_key=None):
     preds = preds / np.sum(preds)
     return preds
 
-# Sidebar Information & Diagnostic Engine Settings
+# -------------------- Model selection sidebar --------------------
 with st.sidebar:
     st.title("☕ ML Coffee")
     st.markdown("---")
@@ -282,11 +286,11 @@ with st.sidebar:
     else:
         st.caption("Model active")
 
-# Main Page Header
+# -------------------- Page header --------------------
 st.markdown('<div class="hero-title">☕ Coffee Leaf Disease Detection</div>', unsafe_allow_html=True)
 st.markdown('<div class="hero-subtitle">Check coffee leaves for disease or pests.</div>', unsafe_allow_html=True)
 
-# Main Two-Column Layout
+# -------------------- Image input --------------------
 col1, col2 = st.columns([1, 1], gap="large")
 
 with col1:
@@ -337,6 +341,7 @@ with col1:
         except TypeError:
             st.image(selected_image, caption="Selected leaf", use_container_width=True)
 
+# -------------------- Prediction and results --------------------
 with col2:
     st.subheader("Diagnosis")
     
